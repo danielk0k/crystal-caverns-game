@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Crystal Caverns - Text Adventure</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 0 30px rgba(100, 200, 255, 0.3);
+            border: 2px solid rgba(100, 200, 255, 0.5);
+        }
+
+        .game-title {
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            color: #64c8ff;
+            text-shadow: 0 0 10px rgba(100, 200, 255, 0.5);
+        }
+
+        .game-subtitle {
+            text-align: center;
+            font-size: 1.2em;
+            margin-bottom: 30px;
+            color: #a0a0a0;
+            font-style: italic;
+        }
+
+        .stats-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+            padding: 20px;
+            background: rgba(100, 200, 255, 0.1);
+            border-radius: 10px;
+            border: 1px solid rgba(100, 200, 255, 0.3);
+        }
+
+        .stat {
+            text-align: center;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #a0a0a0;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #64c8ff;
+        }
+
+        .inventory {
+            margin-bottom: 25px;
+            padding: 15px;
+            background: rgba(100, 200, 255, 0.1);
+            border-radius: 10px;
+            border: 1px solid rgba(100, 200, 255, 0.3);
+        }
+
+        .inventory-title {
+            font-size: 1.1em;
+            margin-bottom: 10px;
+            color: #64c8ff;
+        }
+
+        .inventory-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .inventory-item {
+            padding: 5px 10px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 5px;
+            font-size: 0.9em;
+            border: 1px solid rgba(100, 200, 255, 0.3);
+        }
+
+        .story-text {
+            font-size: 1.1em;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            border-left: 4px solid #64c8ff;
+        }
+
+        .choices {
+            margin-bottom: 20px;
+        }
+
+        .choice-button {
+            display: block;
+            width: 100%;
+            margin-bottom: 10px;
+            padding: 15px;
+            background: linear-gradient(135deg, #2a2a5a, #3a3a7a);
+            color: #e0e0e0;
+            border: 2px solid rgba(100, 200, 255, 0.3);
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+        }
+
+        .choice-button:hover {
+            background: linear-gradient(135deg, #3a3a7a, #4a4a9a);
+            border-color: rgba(100, 200, 255, 0.6);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(100, 200, 255, 0.2);
+        }
+
+        .choice-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .game-controls {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .control-button {
+            margin: 0 10px;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #5a2a2a, #7a3a3a);
+            color: #e0e0e0;
+            border: 2px solid rgba(255, 100, 100, 0.3);
+            border-radius: 8px;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .control-button:hover {
+            background: linear-gradient(135deg, #7a3a3a, #9a4a4a);
+            border-color: rgba(255, 100, 100, 0.6);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 600px) {
+            .game-container {
+                padding: 20px;
+                margin: 10px;
+            }
+            
+            .game-title {
+                font-size: 2em;
+            }
+            
+            .stats-panel {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1 class="game-title">The Crystal Caverns</h1>
+        <p class="game-subtitle">A Text-Based Adventure</p>
+        
+        <div class="stats-panel">
+            <div class="stat">
+                <div class="stat-label">Health</div>
+                <div class="stat-value" id="health">100</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Magic</div>
+                <div class="stat-value" id="magic">50</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Strength</div>
+                <div class="stat-value" id="strength">10</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Intelligence</div>
+                <div class="stat-value" id="intelligence">10</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Luck</div>
+                <div class="stat-value" id="luck">10</div>
+            </div>
+        </div>
+
+        <div class="inventory">
+            <div class="inventory-title">Inventory (<span id="inventory-count">0</span>/5)</div>
+            <div class="inventory-items" id="inventory-items">
+                <span style="color: #a0a0a0; font-style: italic;">Empty</span>
+            </div>
+        </div>
+
+        <div class="story-text" id="story-text">
+            Welcome to the Crystal Caverns adventure! Click "Start Game" to begin your journey.
+        </div>
+
+        <div class="choices" id="choices">
+            <button class="choice-button" onclick="startGame()">Start Game</button>
+        </div>
+
+        <div class="game-controls">
+            <button class="control-button" onclick="saveGame()">Save Game</button>
+            <button class="control-button" onclick="loadGame()">Load Game</button>
+            <button class="control-button" onclick="restartGame()">Restart</button>
+        </div>
+    </div>
+
+    <script>
+        // Game state
+        let gameState = {
+            currentScene: 'start',
+            health: 100,
+            magic: 50,
+            strength: 10,
+            intelligence: 10,
+            luck: 10,
+            inventory: [],
+            flags: {},
+            previousScene: null
+        };
+
+        // Game scenes and story content
+        const scenes = {
+            start: {
+                text: `You stand before the entrance to the legendary Crystal Caverns, a place whispered about in tavern tales and ancient scrolls. The cavern mouth yawns before you like a great beast, its depths shrouded in mystery and shadow. Legend speaks of the Crystal of Eternal Light hidden deep within these tunnels - a gem of immense power that could change the fate of kingdoms.
+
+The cool mountain air carries strange whispers from within the cavern, and you notice two possible paths forward. The main entrance is wide and obvious, carved with ancient symbols that seem to pulse with a faint blue light. To your left, partially hidden by overgrown vines, you spot what appears to be a narrow secret passage.
+
+Your heart pounds with anticipation as you prepare to make your first crucial decision.`,
+                choices: [
+                    { text: "Enter through the main entrance", action: () => goToScene('main_entrance') },
+                    { text: "Investigate the secret passage", action: () => goToScene('secret_passage') },
+                    { text: "Study the ancient symbols first", action: () => studySymbols() }
+                ]
+            },
+
+            main_entrance: {
+                text: `You stride confidently through the main entrance, your footsteps echoing in the vast chamber beyond. The walls are lined with crystalline formations that emit a soft, ethereal glow, providing just enough light to see by. The air grows cooler as you venture deeper, and you can hear the distant sound of dripping water.
+
+Suddenly, the ground trembles beneath your feet. From the shadows emerges a massive Stone Guardian - a towering figure carved from living rock, its eyes glowing with ancient magic. Moss and small crystals have grown across its surface over countless years, but its movements are fluid and purposeful.
+
+"Who dares disturb the sacred halls?" the Guardian rumbles, its voice like grinding stone. "State your purpose, mortal, or face the consequences of trespass."
+
+The Guardian's massive stone fists glow with magical energy, but you sense this creature is not inherently evil - merely protective of its domain.`,
+                choices: [
+                    { text: "Challenge the Guardian to combat", action: () => fightGuardian() },
+                    { text: "Attempt to negotiate peacefully", action: () => negotiateGuardian() },
+                    { text: "Use magic to try to bypass the Guardian", action: () => magicGuardian() }
+                ]
+            },
+
+            secret_passage: {
+                text: `You push aside the thick vines and squeeze through the narrow opening. The secret passage is tight and winding, forcing you to crawl in some places. Ancient roots hang from the ceiling, and the air smells of earth and age. After several minutes of careful navigation, you emerge into a small chamber.
+
+The walls here are covered in intricate runic inscriptions that seem to shift and dance in the dim light emanating from phosphorescent fungi. At the center of the chamber stands a pedestal holding an ancient tome, its pages yellowed with age but remarkably well-preserved.
+
+As you approach, you notice three distinct sets of runes: one glowing blue (magical), one carved deep into the stone (ancient), and one that appears to be written in fresh chalk (recent). The tome itself radiates a faint magical aura.`,
+                choices: [
+                    { text: "Carefully study the ancient runes", action: () => studyRunes() },
+                    { text: "Ignore the runes and continue deeper", action: () => ignoreRunes() },
+                    { text: "Touch the glowing runes", action: () => touchRunes() },
+                    { text: "Examine the ancient tome", action: () => examineTome() }
+                ]
+            }
+        };
+
+        // Game functions
+        function updateDisplay() {
+            document.getElementById('health').textContent = gameState.health;
+            document.getElementById('magic').textContent = gameState.magic;
+            document.getElementById('strength').textContent = gameState.strength;
+            document.getElementById('intelligence').textContent = gameState.intelligence;
+            document.getElementById('luck').textContent = gameState.luck;
+            
+            const inventoryCount = document.getElementById('inventory-count');
+            const inventoryItems = document.getElementById('inventory-items');
+            
+            inventoryCount.textContent = gameState.inventory.length;
+            
+            if (gameState.inventory.length === 0) {
+                inventoryItems.innerHTML = '<span style="color: #a0a0a0; font-style: italic;">Empty</span>';
+            } else {
+                inventoryItems.innerHTML = gameState.inventory.map(item => 
+                    `<span class="inventory-item">${item}</span>`
+                ).join('');
+            }
+        }
+
+        function goToScene(sceneId) {
+            gameState.previousScene = gameState.currentScene;
+            gameState.currentScene = sceneId;
+            displayScene(sceneId);
+        }
+
+        function displayScene(sceneId) {
+            const scene = scenes[sceneId];
+            if (!scene) {
+                console.error('Scene not found:', sceneId);
+                return;
+            }
+
+            document.getElementById('story-text').textContent = scene.text;
+            
+            const choicesContainer = document.getElementById('choices');
+            choicesContainer.innerHTML = '';
+            
+            scene.choices.forEach(choice => {
+                const button = document.createElement('button');
+                button.className = 'choice-button';
+                button.textContent = choice.text;
+                button.onclick = choice.action;
+                
+                // Check if choice should be disabled based on requirements
+                if (choice.requirement && !choice.requirement()) {
+                    button.disabled = true;
+                    button.style.opacity = '0.5';
+                }
+                
+                choicesContainer.appendChild(button);
+            });
+            
+            updateDisplay();
+        }
+
+        function startGame() {
+            gameState = {
+                currentScene: 'start',
+                health: 100,
+                magic: 50,
+                strength: 10,
+                intelligence: 10,
+                luck: 10,
+                inventory: [],
+                flags: {},
+                previousScene: null
+            };
+            goToScene('start');
+        }
+
+        function addItem(item) {
+            if (gameState.inventory.length < 5) {
+                gameState.inventory.push(item);
+                return true;
+            }
+            return false;
+        }
+
+        function removeItem(item) {
+            const index = gameState.inventory.indexOf(item);
+            if (index > -1) {
+                gameState.inventory.splice(index, 1);
+                return true;
+            }
+            return false;
+        }
+
+        function hasItem(item) {
+            return gameState.inventory.includes(item);
+        }
+
+        function modifyHealth(amount) {
+            gameState.health = Math.max(0, Math.min(100, gameState.health + amount));
+            if (gameState.health <= 0) {
+                gameOver('death');
+            }
+        }
+
+        function modifyMagic(amount) {
+            gameState.magic = Math.max(0, Math.min(100, gameState.magic + amount));
+        }
+
+        function modifyStat(stat, amount) {
+            gameState[stat] = Math.max(1, gameState[stat] + amount);
+        }
+
+        // Specific scene actions
+        function studySymbols() {
+            modifyStat('intelligence', 1);
+            gameState.flags.studiedSymbols = true;
+            
+            scenes.symbols_studied = {
+                text: `You spend time carefully examining the ancient symbols carved around the main entrance. Your scholarly instincts serve you well as you begin to decipher their meaning. The symbols tell of a great civilization that once thrived in these caverns, and of a powerful crystal that maintains the balance between light and darkness.
+
+As you study, your understanding of ancient languages improves significantly. You notice that some symbols seem to be warnings about the dangers within, while others appear to be instructions for those deemed worthy.
+
+With this newfound knowledge, you feel more prepared for the challenges ahead. The symbols have revealed that there are multiple paths through the caverns, and that wisdom and caution will serve you better than brute force.`,
+                choices: [
+                    { text: "Enter through the main entrance with new knowledge", action: () => goToScene('main_entrance_informed') },
+                    { text: "Check the secret passage for more symbols", action: () => goToScene('secret_passage') }
+                ]
+            };
+            
+            goToScene('symbols_studied');
+        }
+
+        function fightGuardian() {
+            const combatRoll = Math.random() * 20 + gameState.strength;
+            
+            if (combatRoll >= 25) {
+                // Victory
+                modifyHealth(-20);
+                addItem('Guardian\'s Stone Heart');
+                gameState.flags.defeatedGuardian = true;
+                
+                scenes.guardian_defeated = {
+                    text: `The battle is fierce and exhausting. The Stone Guardian's massive fists crash around you, sending chips of rock flying, but your determination and skill prove superior. With a final, decisive blow, you strike a critical point in the Guardian's chest, causing it to crumble into a pile of ancient stones.
+
+As the dust settles, you notice a glowing stone heart among the rubble - the Guardian's power source. Though you are wounded from the battle, you have proven your strength and earned a powerful artifact.
+
+The path deeper into the caverns now lies open before you, though you can't shake the feeling that violence may not have been the wisest choice.`,
+                    choices: [
+                        { text: "Continue deeper into the caverns", action: () => goToScene('crystal_chamber_combat') },
+                        { text: "Rest and tend to your wounds first", action: () => restAndHeal() }
+                    ]
+                };
+                
+                goToScene('guardian_defeated');
+            } else {
+                // Defeat
+                gameOver('guardian');
+            }
+        }
+
+        function negotiateGuardian() {
+            const negotiationRoll = Math.random() * 20 + gameState.intelligence;
+            
+            if (gameState.flags.studiedSymbols) {
+                // Bonus for studying symbols
+                negotiationRoll += 5;
+            }
+            
+            if (negotiationRoll >= 20) {
+                // Successful negotiation
+                addItem('Guardian\'s Blessing');
+                gameState.flags.guardianAlly = true;
+                
+                scenes.guardian_negotiated = {
+                    text: `You speak with respect and wisdom, explaining your noble quest for the Crystal of Eternal Light. ${gameState.flags.studiedSymbols ? 'Your knowledge of the ancient symbols impresses the Guardian greatly.' : 'Your sincere words and peaceful intentions resonate with the ancient protector.'}
+
+The Guardian's glowing eyes dim to a warm, gentle light. "You speak with the wisdom of the ancients," it rumbles approvingly. "I sense no malice in your heart, only a desire to restore balance to the world. You may pass, worthy one."
+
+The Guardian places a massive stone hand on your shoulder, and you feel a warm energy flow through you. You have gained the Guardian's blessing, which will protect you in the trials ahead.`,
+                    choices: [
+                        { text: "Thank the Guardian and continue", action: () => goToScene('crystal_chamber_peaceful') },
+                        { text: "Ask the Guardian for advice about the caverns", action: () => getGuardianAdvice() }
+                    ]
+                };
+                
+                goToScene('guardian_negotiated');
+            } else {
+                // Failed negotiation leads to combat
+                fightGuardian();
+            }
+        }
+
+        function magicGuardian() {
+            if (gameState.magic < 20) {
+                // Not enough magic
+                document.getElementById('story-text').textContent = "You attempt to cast a spell, but you don't have enough magical energy. The Guardian takes this as a sign of aggression and attacks!";
+                setTimeout(() => fightGuardian(), 2000);
+                return;
+            }
+            
+            modifyMagic(-20);
+            const magicRoll = Math.random() * 20 + gameState.intelligence;
+            
+            if (magicRoll >= 22) {
+                // Successful magic
+                addItem('Scroll of Stone Speech');
+                gameState.flags.usedMagicOnGuardian = true;
+                
+                scenes.guardian_magic = {
+                    text: `You channel your magical energy and cast a spell of understanding, creating a bridge of communication between your mind and the ancient Guardian's consciousness. The magic flows around you both in shimmering waves of blue light.
+
+Through this mystical connection, you experience fragments of the Guardian's memories - centuries of protecting these sacred halls, watching over the Crystal of Eternal Light, and waiting for one worthy enough to claim it.
+
+The Guardian nods slowly, recognizing your magical prowess. "Your magic is pure and your intentions noble," it communicates directly to your mind. "I grant you passage and this scroll, which will allow you to speak with the stone itself."
+
+A hidden passage opens in the wall behind the Guardian, revealing a path that bypasses many of the cavern's dangers.`,
+                    choices: [
+                        { text: "Take the magical shortcut", action: () => goToScene('crystal_chamber_magic') },
+                        { text: "Thank the Guardian but take the normal path", action: () => goToScene('crystal_chamber_peaceful') }
+                    ]
+                };
+                
+                goToScene('guardian_magic');
+            } else {
+                // Magic fails, Guardian attacks
+                document.getElementById('story-text').textContent = "Your spell fails spectacularly, creating a shower of sparks that only angers the Guardian further!";
+                setTimeout(() => fightGuardian(), 2000);
+            }
+        }
+
+        function studyRunes() {
+            modifyStat('intelligence', 2);
+            addItem('Ancient Knowledge');
+            gameState.flags.studiedRunes = true;
+            
+            scenes.runes_studied = {
+                text: `You spend considerable time deciphering the complex runic inscriptions. Your patience is rewarded as the ancient language slowly reveals its secrets. The runes tell the story of the Crystal Caverns' creation and provide crucial information about navigating the deeper chambers.
+
+The blue runes describe magical wards and protections throughout the caverns. The deep-carved runes contain a map of sorts, showing safe passages and hidden chambers. Most intriguingly, the fresh chalk runes appear to be recent additions - warnings left by a previous explorer about new dangers that have emerged.
+
+Your intelligence has increased significantly from this scholarly pursuit, and you now possess ancient knowledge that will serve you well in the challenges ahead. You understand that the Crystal of Eternal Light is not just a treasure, but a key component in maintaining the magical balance of the entire region.`,
+                choices: [
+                    { text: "Continue deeper with your new knowledge", action: () => goToScene('informed_path') },
+                    { text: "Return to examine the main entrance", action: () => goToScene('main_entrance') },
+                    { text: "Search for the hidden chambers mentioned in the runes", action: () => goToScene('hidden_chamber') }
+                ]
+            };
+            
+            goToScene('runes_studied');
+        }
+
+        function ignoreRunes() {
+            scenes.runes_ignored = {
+                text: `You decide that time is of the essence and choose to press forward without studying the ancient inscriptions. As you move deeper into the passage, you trigger a hidden pressure plate that you might have noticed if you had taken time to study the warning runes.
+
+The floor gives way beneath you, and you tumble into a pit trap! Fortunately, the pit isn't too deep, but you land hard and suffer some injuries. As you climb out, you notice glinting objects scattered around the pit floor - apparently, you're not the first to fall into this trap.`,
+                choices: [
+                    { text: "Search the pit for useful items", action: () => searchPit() },
+                    { text: "Climb out quickly and continue", action: () => goToScene('trap_path') }
+                ]
+            };
+            
+            modifyHealth(-15);
+            goToScene('runes_ignored');
+        }
+
+        function touchRunes() {
+            const luckRoll = Math.random() * 20 + gameState.luck;
+            
+            if (luckRoll >= 15) {
+                // Good luck - magical boost
+                const randomStat = ['strength', 'intelligence', 'luck'][Math.floor(Math.random() * 3)];
+                modifyStat(randomStat, 3);
+                modifyMagic(10);
+                
+                scenes.runes_touched_good = {
+                    text: `As your fingers make contact with the glowing runes, a surge of ancient magic flows through your body. The sensation is warm and invigorating, like drinking liquid starlight. The runes pulse brighter for a moment before returning to their normal glow.
+
+You feel significantly stronger and more capable than before. The ancient magic has enhanced your natural abilities, and you sense that your magical reserves have also increased. This blessing will serve you well in the trials ahead.
+
+The magical energy also grants you brief visions of the cavern's layout, showing you glimpses of the path to the Crystal of Eternal Light.`,
+                    choices: [
+                        { text: "Continue with your magical enhancement", action: () => goToScene('enhanced_path') },
+                        { text: "Study the runes now that you're magically attuned", action: () => studyRunes() }
+                    ]
+                };
+                
+                goToScene('runes_touched_good');
+            } else {
+                // Bad luck - curse or trap
+                modifyHealth(-10);
+                modifyStat('luck', -2);
+                
+                scenes.runes_touched_bad = {
+                    text: `The moment your skin touches the ancient runes, searing pain shoots through your arm. The runes flare with angry red light, and you hear a sound like distant screaming. You quickly pull your hand away, but the damage is done.
+
+A curse mark appears on your palm - a twisted symbol that throbs with dark energy. You feel weakened and less fortunate than before. The ancient magic was not meant to be touched carelessly, and you have paid the price for your impulsiveness.
+
+Despite the curse, you notice that the runes have revealed some of their secrets through the painful contact. You now have a basic understanding of the cavern's layout, though this knowledge came at a cost.`,
+                    choices: [
+                        { text: "Continue despite the curse", action: () => goToScene('cursed_path') },
+                        { text: "Try to find a way to remove the curse", action: () => seekCurseRemoval() }
+                    ]
+                };
+                
+                goToScene('runes_touched_bad');
+            }
+        }
+
+        function examineTome() {
+            addItem('Spell Scroll');
+            modifyMagic(15);
+            
+            scenes.tome_examined = {
+                text: `You carefully open the ancient tome, its pages crackling softly with age. The book contains detailed information about the Crystal Caverns, written by a wizard who explored these depths centuries ago. Most importantly, it includes several useful spells and magical techniques.
+
+As you read, you absorb a spell scroll that was tucked between the pages - a powerful incantation that could prove invaluable in your quest. Your magical knowledge and energy reserves increase as you study the arcane formulas.
+
+The tome also contains warnings about the various creatures and traps within the caverns, as well as detailed descriptions of the Crystal of Eternal Light's properties. According to the text, the crystal is not just a source of power, but a living entity that chooses its guardian based on their worthiness.`,
+                choices: [
+                    { text: "Continue with the tome's knowledge", action: () => goToScene('wizard_path') },
+                    { text: "Study the runes with your new magical understanding", action: () => studyRunes() }
+                ]
+            };
+            
+            goToScene('tome_examined');
+        }
+
+        // Game over function
+        function gameOver(reason) {
+            let gameOverText = '';
+            
+            switch(reason) {
+                case 'death':
+                    gameOverText = 'Your health has reached zero. Your adventure ends here, but legends will speak of your brave attempt to find the Crystal of Eternal Light.';
+                    break;
+                case 'guardian':
+                    gameOverText = 'The Stone Guardian\'s massive fists prove too much for you. As consciousness fades, you hear the Guardian\'s rumbling voice: "Perhaps another will prove more worthy."';
+                    break;
+                default:
+                    gameOverText = 'Your adventure has come to an end. The Crystal Caverns hold many secrets, and perhaps another approach might yield different results.';
+            }
+            
+            document.getElementById('story-text').textContent = gameOverText;
+            document.getElementById('choices').innerHTML = '<button class="choice-button" onclick="startGame()">Try Again</button>';
+        }
+
+        // Save/Load functions
+        function saveGame() {
+            localStorage.setItem('crystalCavernsGame', JSON.stringify(gameState));
+            alert('Game saved successfully!');
+        }
+
+        function loadGame() {
+            const savedGame = localStorage.getItem('crystalCavernsGame');
+            if (savedGame) {
+                gameState = JSON.parse(savedGame);
+                displayScene(gameState.currentScene);
+                alert('Game loaded successfully!');
+            } else {
+                alert('No saved game found!');
+            }
+        }
+
+        function restartGame() {
+            if (confirm('Are you sure you want to restart? All progress will be lost.')) {
+                startGame();
+            }
+        }
+
+        // Initialize the game
+        updateDisplay();
+    </script>
+</body>
+</html>
+
+
+        // Additional scene functions and story content
+        function searchPit() {
+            addItem('Rusty Dagger');
+            addItem('Healing Potion');
+            
+            scenes.pit_searched = {
+                text: `You carefully search through the debris at the bottom of the pit. Among the bones and rotted equipment of previous unfortunate explorers, you discover a rusty but serviceable dagger and a still-potent healing potion.
+
+The dagger bears ancient markings that suggest it once belonged to a temple guardian. Though worn with age, it still holds a sharp edge and feels balanced in your hand. The healing potion glows with a soft green light, indicating its magical properties remain intact.
+
+As you examine your finds, you notice scratch marks on the pit walls - evidence that others have managed to climb out before you. This gives you hope that your quest is not as hopeless as it might seem.`,
+                choices: [
+                    { text: "Drink the healing potion now", action: () => useHealingPotion() },
+                    { text: "Save the potion and continue", action: () => goToScene('trap_path') }
+                ]
+            };
+            
+            goToScene('pit_searched');
+        }
+
+        function useHealingPotion() {
+            if (hasItem('Healing Potion')) {
+                removeItem('Healing Potion');
+                modifyHealth(30);
+                
+                document.getElementById('story-text').textContent = "You drink the healing potion, feeling its warm magic flow through your body and mend your wounds. Your health is restored!";
+                setTimeout(() => goToScene('trap_path'), 2000);
+            }
+        }
+
+        function restAndHeal() {
+            modifyHealth(10);
+            
+            scenes.rest_after_combat = {
+                text: `You take time to rest and tend to your wounds from the battle with the Stone Guardian. The cavern is quiet now, filled only with the gentle sound of dripping water and the soft glow of crystal formations.
+
+As you rest, you reflect on the battle and feel your strength slowly returning. The Guardian's Stone Heart pulses with a warm light in your pack, and you sense that it will be useful in the challenges ahead.
+
+Refreshed and ready to continue, you notice that the path deeper into the caverns splits into two directions: one leading down into darker depths, and another that seems to glow with a faint, welcoming light.`,
+                choices: [
+                    { text: "Take the darker path", action: () => goToScene('dark_path') },
+                    { text: "Follow the glowing path", action: () => goToScene('light_path') }
+                ]
+            };
+            
+            goToScene('rest_after_combat');
+        }
+
+        function getGuardianAdvice() {
+            gameState.flags.hasGuardianAdvice = true;
+            
+            scenes.guardian_advice = {
+                text: `The Guardian's ancient eyes glow with wisdom as it considers your request. "Young seeker," it rumbles, "the path ahead is treacherous, but I will share what knowledge I can."
+
+"The Crystal of Eternal Light lies in the deepest chamber, but it is protected by trials that test not just strength, but wisdom, courage, and purity of heart. Three paths lead to the crystal chamber, each presenting different challenges."
+
+"The Path of Strength will test your combat prowess against the cavern's guardians. The Path of Wisdom requires you to solve ancient puzzles and riddles. The Path of Heart demands that you make choices that reveal your true character."
+
+"Remember this: the crystal chooses its guardian. Power alone will not suffice. Be true to yourself, and the crystal will recognize your worth."
+
+With this valuable advice, you feel much better prepared for the trials ahead.`,
+                choices: [
+                    { text: "Thank the Guardian and continue", action: () => goToScene('crystal_chamber_peaceful') }
+                ]
+            };
+            
+            goToScene('guardian_advice');
+        }
+
+        function seekCurseRemoval() {
+            scenes.curse_removal = {
+                text: `You examine the curse mark on your palm, trying to remember any knowledge about curse removal. The dark symbol throbs painfully, but you notice that it seems to react to certain magical energies in the cavern.
+
+Moving carefully through the chamber, you discover that the curse mark glows brighter near certain runes. Following this lead, you find a small alcove containing a basin filled with crystal-clear water that emanates a purifying aura.
+
+You dip your cursed hand into the water, and immediately feel the dark magic being drawn out. The curse mark fades and disappears, leaving only a small scar as a reminder of your experience.`,
+                choices: [
+                    { text: "Continue with the curse removed", action: () => goToScene('purified_path') }
+                ]
+            };
+            
+            modifyStat('luck', 2); // Restore lost luck
+            goToScene('curse_removal');
+        }
+
+        // Crystal Chamber scenes (multiple endings based on player's path)
+        scenes.crystal_chamber_combat = {
+            text: `You enter the magnificent crystal chamber, your Guardian's Stone Heart pulsing with power. The chamber is vast, with walls lined with crystals of every color imaginable. At the center, on a pedestal of pure white stone, sits the Crystal of Eternal Light.
+
+The crystal is more beautiful than any legend described - a perfect sphere of pure light that seems to contain entire galaxies within its depths. However, your violent approach to reaching this place has consequences.
+
+As you approach, the crystal's light flickers uncertainly. "You have shown strength," a voice echoes from the crystal itself, "but strength without wisdom can be dangerous. Prove that you are worthy to be my guardian."
+
+Three spectral guardians materialize around the pedestal, each representing a different aspect of worthiness.`,
+            choices: [
+                { text: "Fight the spectral guardians", action: () => fightSpectralGuardians() },
+                { text: "Try to communicate with them", action: () => communicateWithSpirits() },
+                { text: "Use the Guardian's Stone Heart", action: () => useStoneHeart() }
+            ]
+        };
+
+        scenes.crystal_chamber_peaceful = {
+            text: `You enter the crystal chamber with the Guardian's blessing warming your heart. The chamber is breathtakingly beautiful, filled with harmonious crystal formations that sing softly in the magical air. The Crystal of Eternal Light sits peacefully on its pedestal, radiating warmth and welcome.
+
+"Welcome, peaceful seeker," the crystal's voice resonates through your mind. "Your approach shows wisdom and respect. You have proven yourself worthy through your actions, not just your strength."
+
+The crystal's light grows brighter, and you feel a profound sense of peace and purpose. The Guardian's blessing has marked you as a true protector, and the crystal recognizes this immediately.`,
+            choices: [
+                { text: "Accept the role of crystal guardian", action: () => perfectEnding() },
+                { text: "Ask about your responsibilities", action: () => learnGuardianDuties() }
+            ]
+        };
+
+        scenes.crystal_chamber_magic = {
+            text: `You emerge from the magical shortcut into the crystal chamber, the Scroll of Stone Speech still glowing in your hand. The chamber recognizes your magical prowess, and the crystals around you resonate with your energy.
+
+The Crystal of Eternal Light pulses with interest as you approach. "A wielder of true magic," its voice echoes with approval. "You have shown both power and restraint, using your abilities to avoid unnecessary conflict."
+
+The magical energies in the chamber swirl around you, and you feel the crystal testing your magical knowledge and intentions. Your spell scroll begins to glow even brighter, responding to the crystal's presence.`,
+            choices: [
+                { text: "Use the Scroll of Stone Speech", action: () => useStoneScroll() },
+                { text: "Offer your magical knowledge to the crystal", action: () => shareKnowledge() },
+                { text: "Simply approach with respect", action: () => respectfulApproach() }
+            ]
+        };
+
+        // Ending functions
+        function perfectEnding() {
+            scenes.perfect_ending = {
+                text: `You step forward and place your hand on the Crystal of Eternal Light. Immediately, a warm, golden energy flows through your entire being. You understand now that you are not taking the crystal - you are becoming its guardian and partner.
+
+Visions flood your mind: the crystal's history, its purpose in maintaining the balance between light and darkness, and your role in protecting this balance. You see how the crystal has waited centuries for someone with the right combination of strength, wisdom, and pure intentions.
+
+The chamber transforms around you, becoming a beautiful sanctuary where you will study and protect the crystal's power. You have achieved the perfect ending - not by conquering or claiming the crystal, but by proving yourself worthy of its trust.
+
+Your adventure has ended in triumph, and a new chapter of your life as Guardian of the Crystal of Eternal Light begins.`,
+                choices: [
+                    { text: "Begin your new life as Guardian", action: () => startGame() }
+                ]
+            };
+            
+            goToScene('perfect_ending');
+        }
+
+        function goodEnding() {
+            scenes.good_ending = {
+                text: `You have successfully reached the Crystal of Eternal Light and proven yourself worthy, though your journey was not without its challenges. The crystal accepts you as its guardian, recognizing your determination and growth throughout your adventure.
+
+While you may not have taken the most optimal path, your perseverance and willingness to learn from your mistakes have impressed the crystal. You are granted guardianship, though you sense that you will need to continue growing in wisdom and understanding.
+
+Your adventure concludes successfully, and you begin your new role with the crystal's guidance and support.`,
+                choices: [
+                    { text: "Accept your role and start anew", action: () => startGame() }
+                ]
+            };
+            
+            goToScene('good_ending');
+        }
+
+        function neutralEnding() {
+            scenes.neutral_ending = {
+                text: `You reach the Crystal of Eternal Light, but your journey has been marked by mixed choices and outcomes. The crystal acknowledges your efforts but senses that you may not yet be fully ready for the responsibility of guardianship.
+
+"You have potential," the crystal communicates, "but wisdom comes with experience. Return when you have learned more about yourself and the world."
+
+You are granted a small fragment of the crystal's power as a token of your achievement, but the full crystal remains in the caverns, waiting for your return when you are truly ready.`,
+                choices: [
+                    { text: "Accept the fragment and leave", action: () => startGame() },
+                    { text: "Ask for another chance", action: () => secondChance() }
+                ]
+            };
+            
+            goToScene('neutral_ending');
+        }
+
+        // Additional helper functions
+        function fightSpectralGuardians() {
+            if (hasItem('Guardian\'s Stone Heart')) {
+                goodEnding();
+            } else {
+                neutralEnding();
+            }
+        }
+
+        function communicateWithSpirits() {
+            if (gameState.intelligence >= 12) {
+                perfectEnding();
+            } else {
+                goodEnding();
+            }
+        }
+
+        function useStoneHeart() {
+            if (hasItem('Guardian\'s Stone Heart')) {
+                removeItem('Guardian\'s Stone Heart');
+                perfectEnding();
+            }
+        }
+
+        function useStoneScroll() {
+            if (hasItem('Scroll of Stone Speech')) {
+                removeItem('Scroll of Stone Speech');
+                perfectEnding();
+            }
+        }
+
+        function shareKnowledge() {
+            if (gameState.intelligence >= 13) {
+                perfectEnding();
+            } else {
+                goodEnding();
+            }
+        }
+
+        function respectfulApproach() {
+            goodEnding();
+        }
+
+        function learnGuardianDuties() {
+            scenes.guardian_duties = {
+                text: `The Crystal of Eternal Light shares with you the sacred responsibilities of guardianship. You will protect the balance between light and darkness, use the crystal's power only for good, and guide future seekers who prove themselves worthy.
+
+"The role is not a burden," the crystal explains, "but a privilege. You will have access to great power, but with it comes great responsibility. Are you prepared to accept this calling?"
+
+Understanding the full scope of your new role, you feel both humbled and honored by the crystal's trust in you.`,
+                choices: [
+                    { text: "Accept the responsibility", action: () => perfectEnding() },
+                    { text: "Ask for time to consider", action: () => neutralEnding() }
+                ]
+            };
+            
+            goToScene('guardian_duties');
+        }
+
+        function secondChance() {
+            scenes.second_chance = {
+                text: `The crystal considers your request, its light pulsing thoughtfully. "Very well," it finally responds. "I sense genuine desire for growth in your heart. I will give you one more opportunity to prove yourself."
+
+The chamber around you shifts and changes, presenting you with a final test that will determine your true worthiness. This is your last chance to achieve the perfect ending.`,
+                choices: [
+                    { text: "Face the final test with courage", action: () => finalTest() }
+                ]
+            };
+            
+            goToScene('second_chance');
+        }
+
+        function finalTest() {
+            const totalScore = gameState.strength + gameState.intelligence + gameState.luck + gameState.inventory.length;
+            
+            if (totalScore >= 40) {
+                perfectEnding();
+            } else if (totalScore >= 30) {
+                goodEnding();
+            } else {
+                neutralEnding();
+            }
+        }
+
+        // Initialize additional scenes that were referenced but not defined
+        scenes.main_entrance_informed = scenes.main_entrance;
+        scenes.informed_path = scenes.crystal_chamber_peaceful;
+        scenes.hidden_chamber = scenes.crystal_chamber_magic;
+        scenes.enhanced_path = scenes.crystal_chamber_magic;
+        scenes.cursed_path = scenes.crystal_chamber_combat;
+        scenes.wizard_path = scenes.crystal_chamber_magic;
+        scenes.trap_path = scenes.crystal_chamber_combat;
+        scenes.purified_path = scenes.crystal_chamber_peaceful;
+        scenes.dark_path = scenes.crystal_chamber_combat;
+        scenes.light_path = scenes.crystal_chamber_peaceful;
+    </script>
+</body>
+</html>
+
